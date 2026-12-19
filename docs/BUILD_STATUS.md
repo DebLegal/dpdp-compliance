@@ -46,3 +46,5 @@ Changed review.ts, domain.ts, commands.ts, files.ts, view.ts, public/style.css, 
 Latest verification passed strict TypeScript, 35 Vitest tests and Chromium with encrypted storage, revised activity and retest, query resolution, control expansion, rating and action, sign-off, four document downloads, full backup reconciliation and viewer revocation. PostgreSQL 17 setup, sample repeatability and stale-write rejection passed separately. Unencrypted local startup returned Today. Windows execution and independent security assessment remain outstanding.
 
 Fictional workspace update. fictional.ts adds two training engagements once, preserving older examples and private records. Dates are relative to first seeding. docs/fictional contains the walkthrough, five-row import and static example outputs. Strict compilation and 36 Vitest tests passed including isolation and disputed proof. Both PDFs parsed and seven spreadsheets passed archive checks.
+
+Onboarding. Added Explore sample workspace to the empty owner queue while preserving sidebar access. TypeScript, 36 unit tests and focused Chromium checks passed at 390 and 1280 px including switching and returning.

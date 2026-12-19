@@ -90,7 +90,22 @@ try {
     ).status(),
     403,
   );
-  await submit("switch");
+  const explore = p
+    .locator("main")
+    .getByRole("button", { name: "Explore sample workspace" });
+  for (const width of [1280, 390]) {
+    await p.setViewportSize({ width, height: 720 });
+    const bounds = await explore.boundingBox();
+    assert(
+      bounds &&
+        bounds.x >= 0 &&
+        bounds.x + bounds.width <= width &&
+        bounds.y >= 0 &&
+        bounds.y + bounds.height <= 720,
+    );
+  }
+  await Promise.all([p.waitForNavigation(), explore.click()]);
+  await p.setViewportSize({ width: 1280, height: 900 });
   assert.match(await p.innerText("body"), /MangoBay/);
   await submit("switch");
   await goto("/clients");

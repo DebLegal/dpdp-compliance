@@ -578,8 +578,13 @@ export function page(ctx: R, preview?: any[][]) {
           : "") +
         (!jobs.length
           ? box(
-              "Your work queue is clear",
-              link("/clients", "Start a client review"),
+              owner && !sampleMode && !clients.length
+                ? "Welcome to Complira"
+                : "Your work queue is clear",
+              (owner && !sampleMode
+                ? "<p>Try a review with fictional clients. Your private workspace stays separate.</p>" +
+                  form("switch", "Explore sample workspace")
+                : "") + link("/clients", "Start a client review"),
             )
           : [
               "Overdue",
