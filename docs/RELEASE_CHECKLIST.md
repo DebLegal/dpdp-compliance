@@ -1,0 +1,13 @@
+# Complira release checklist
+
+Use fictional data until the implementation ledger's production gaps are closed.
+
+- [ ] Confirm local device security, encrypted storage, physical access, owner identity, account revocation, session expiry and independence. Recheck viewer access against the exact client and released document. Never forward the local port.
+- [ ] Record permission to process each file. Remove personal records and confidential evidence. Use references. Reject unexpected content, hidden tabs, links and macros. Scan externally before importing. No built-in antivirus, file quarantine or encryption. Do not upload raw evidence.
+- [ ] Verify product, environment, region, systems and audiences manually. Inspect all claims, dates, caveats and unanswered rows. Reopen generated files and reconcile them to the preview. Keep buyer, client and internal documents separate. No automatic sending.
+- [ ] Obtain qualified review of the official instrument, authority, provision, amendments, exceptions, effective dates and interpretation before making any legal statement. Library entries remain unverified working material. No automatic legal conclusions.
+- [ ] Before schema updates stop the app, back up and restore into an isolated destination. Run setup twice there. Compare accounts, decisions, links and frozen hashes. Retain the previous application and database together for rollback. Never drop existing tables. Apply new numbered scripts through db.ts only after testing them on copies.
+- [ ] Document retention periods for originals, decision history, account records and backups. Archive only hides work. It does not erase it. Owner deletion requires archive, account revocation, exact name and confirmation. Logical deletion retains audit identifiers and cannot erase existing backups or downloads. Before real data use, implement reviewed deletion, legal holds and backup expiry.
+- [ ] For an incident, stop access, preserve relevant logs without raw evidence, identify affected releases and recipients, revoke access, rotate credentials and assess notification obligations with qualified help. Verify recovery before reopening access. Downloads cannot be recalled.
+- [ ] Keep AI, email, external file hosting and scanning disabled until approved, configured, tested and contractually reviewed. Confirm redaction policy, client permission, usage cap and access limits before adding any provider.
+- [ ] Run npm run verify. Review dependency warnings, workbook parser isolation, backup integrity and Windows behaviour. Test a dedicated staging PostgreSQL instance. The optional compose.yaml requires POSTGRES_PASSWORD and a separate local DATABASE_URL pointing at the postgres database. Never commit .env or credentials.

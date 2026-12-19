@@ -1,0 +1,260 @@
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: #f6f8fa;
+  color: #071826;
+  font: 16px/1.5 system-ui;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+a {
+  color: #154e70;
+  text-underline-offset: 4px;
+  font-weight: 550;
+}
+strong {
+  display: flex;
+  align-items: center;
+  font-size: 23px;
+  letter-spacing: -0.7px;
+  gap: 10px;
+  padding: 12px;
+}
+i {
+  width: 27px;
+  height: 27px;
+  border: 5px solid;
+  border-right-color: #e86f24;
+  border-radius: 50%;
+  transform: rotate(-30deg);
+}
+aside {
+  position: fixed;
+  background: #071826;
+  color: white;
+  inset: 0 auto 0 0;
+  width: 232px;
+  padding: 8px 16px;
+  display: flex;
+  flex-direction: column;
+  overflow: auto;
+  z-index: 2;
+}
+aside a {
+  display: block;
+  color: #e9eef2;
+  text-decoration: none;
+  padding: 6px 12px;
+  font-size: 15px;
+  border-left: 3px solid transparent;
+}
+aside a:hover,
+.active {
+  background: #213747;
+  border-color: #e86f24;
+}
+small {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 2px;
+  color: #b2c2ce;
+  padding: 18px 12px 6px;
+}
+footer {
+  margin-top: auto;
+  border-top: 1px solid #465b6b;
+  padding: 16px 4px;
+  font-size: 14px;
+}
+footer button {
+  padding: 6px 10px;
+  border: 1px solid #465b6b;
+  font-size: 13px;
+}
+main {
+  margin-left: 232px;
+}
+header {
+  background: white;
+  border-bottom: 1px solid #e9eef2;
+  min-height: 64px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 8px 3%;
+  flex-wrap: wrap;
+}
+header span {
+  margin-left: auto;
+}
+article {
+  max-width: 1440px;
+  margin: auto;
+  padding: 24px 4%;
+}
+h1 {
+  font-size: 28px;
+  letter-spacing: -0.8px;
+  margin: 8px 0;
+}
+h2 {
+  font-size: 18px;
+  margin: 0 0 16px;
+}
+section,
+details {
+  background: white;
+  border: 1px solid #e9eef2;
+  padding: 20px;
+  border-radius: 10px;
+  margin: 16px 0;
+  box-shadow: 0 2px 4px #07182604;
+  min-width: 0;
+}
+summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+p,
+label {
+  color: #465b6b;
+}
+form {
+  display: flex;
+  align-items: end;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 12px 0;
+}
+label {
+  display: block;
+  font-size: 14px;
+  font-weight: 550;
+  flex: 1 1 210px;
+  min-width: 0;
+}
+input,
+textarea,
+select,
+button {
+  font: inherit;
+  border-radius: 8px;
+  border: 1px solid #bac9d3;
+  padding: 10px;
+  background: white;
+  color: #071826;
+  max-width: 100%;
+}
+input:not([type="checkbox"]),
+textarea,
+select {
+  display: block;
+  width: 100%;
+  margin-top: 5px;
+  font-size: 16px;
+}
+textarea {
+  min-height: 90px;
+}
+button {
+  background: #071826;
+  color: white;
+  cursor: pointer;
+  font-weight: 600;
+  padding: 10px 16px;
+  border: none;
+}
+button:hover {
+  background: #27475c;
+}
+button:focus-visible,
+a:focus-visible,
+input:focus-visible {
+  outline: 3px solid #e86f24;
+}
+.scroll {
+  overflow: auto;
+  max-height: 60vh;
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: 14px;
+}
+th,
+td {
+  padding: 12px;
+  border-bottom: 1px solid #e9eef2;
+  min-width: 106px;
+  white-space: pre-wrap;
+}
+th {
+  position: sticky;
+  top: 0;
+  color: #465b6b;
+  background: #f6f8fa;
+}
+span {
+  display: inline-block;
+  font-size: 13px;
+  font-weight: 600;
+  background: #fff1e6;
+  color: #803611;
+  padding: 4px 9px;
+  border-radius: 8px;
+}
+.split {
+  display: grid;
+  grid-template-columns: 24% 46% 27%;
+  gap: 1.5%;
+  align-items: start;
+}
+.auth {
+  max-width: 480px;
+  margin: 10vh auto;
+  padding: 16px;
+}
+.skip {
+  position: absolute;
+  left: -300px;
+}
+.skip:focus {
+  left: 8px;
+  z-index: 3;
+  background: white;
+}
+.toggle aside {
+  display: none;
+}
+.toggle main {
+  margin: 0;
+}
+@media (max-width: 1100px) {
+  .split {
+    display: block;
+  }
+}
+@media (max-width: 850px) {
+  aside {
+    display: none;
+  }
+  main {
+    margin: 0;
+  }
+  .toggle aside {
+    display: flex;
+    top: 64px;
+  }
+  article {
+    padding: 16px;
+  }
+  section {
+    padding: 14px;
+  }
+  h1 {
+    font-size: 24px;
+  }
+}
