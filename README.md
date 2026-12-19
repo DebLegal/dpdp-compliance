@@ -7,3 +7,5 @@ Node 24, npm 11, TypeScript, Express server-rendered HTML, Passport Local and em
 ## Assessment workflow
 
 From an engagement, use Overview to plan the work, Controls to include optional sector and system tests, Questions to settle missing facts, and Results to rate findings and sign the gap register. Reports produces the downloadable workbook. See the founder guide for the optional COMPLIRA_KEY setting, migration and backup procedure. The default remains password-free local evaluation.
+
+On the first Today screen, choose **Explore sample workspace** to try the fictional clients. [Desktop preview](docs/examples/Welcome-1280.png) · [Mobile preview](docs/examples/Welcome-390.png)
