@@ -15,6 +15,21 @@ import { change } from "./commands.ts";
 import { example } from "./files.ts";
 const app = express(),
   port = Number(process.env.PORT || 3000);
+// Only embedded, single-operator databases can run without accounts.
+const accounts = await sql("select id,role from accounts");
+const solo =
+  !process.env.DATABASE_URL &&
+  !process.env.COMPLIRA_ACCOUNTS &&
+  (accounts.length === 0 ||
+    (accounts.length === 1 && accounts[0].role === "Owner"));
+const operator = solo
+  ? {
+      id: accounts[0]?.id || "local-operator",
+      role: "Owner",
+      login: "Local operator",
+      solo: true,
+    }
+  : null;
 passport.use(
   new Strategy(async (login, p, done) => {
     try {
@@ -77,6 +92,18 @@ app.use((req, res, next) => {
       req.headers.origin !== "http://" + req.headers.host)
   )
     return res.sendStatus(403);
+  next();
+});
+app.use((req, res, next) => {
+  if (req.path === "/") return res.redirect(303, "/today");
+  if (!operator) return next();
+  if (
+    ["/setup", "/login", "/logout"].includes(
+      req.path.toLowerCase().replace(/\/+$/, ""),
+    )
+  )
+    return res.redirect(303, "/today");
+  req.user = operator;
   next();
 });
 app.get("/login", async (req, res) =>
@@ -218,7 +245,7 @@ app.use(async (req, res) => {
       return res.redirect(303, "/today");
     }
     if (b.op === "invite" || b.op === "revoke") {
-      need(owner && !sampleMode);
+      need(!solo && owner && !sampleMode);
       if (b.op === "invite") {
         need(clients.some((x: any) => x.id === b.client));
         await account(b);
@@ -228,6 +255,11 @@ app.use(async (req, res) => {
         ]);
       return res.redirect(303, "/settings");
     }
+    if (solo)
+      need(
+        !b.shared && b.independent !== "Yes",
+        "Sharing and independent review require accounts.",
+      );
     const stamp = digest(
       JSON.stringify([
         s.revision,
@@ -279,7 +311,7 @@ app.use(async (req, res) => {
     await save(s);
     return res.redirect(303, result.path || req.path);
   }
-  if (root === "settings" && u.role === "Owner")
+  if (!solo && root === "settings" && u.role === "Owner")
     ctx.accounts = await sql("select id,login,role from accounts");
   res.send(page(ctx));
 });
@@ -289,15 +321,24 @@ app.use((err: any, req: any, res: any, next: any) => {
     .send(
       "<h2>Could not complete this step</h2>" +
         escape(
-          err.constructor === Error
-            ? err.message
-            : "Check the fields, file format and unique login.",
+          err instanceof z.ZodError && ["/setup", "/login"].includes(req.path)
+            ? "Enter a username of 2–80 characters and a password of 12–128 characters."
+            : err.constructor === Error
+              ? err.message
+              : "Check the fields, file format and unique login.",
         ) +
         '<p>Go back to correct your entry or <a href="/today">reload work</a>.</p>',
     );
 });
 const server = app.listen(port, "127.0.0.1", () =>
-  console.log("Complira running on", port),
+  console.log(
+    "Complira running on",
+    port,
+    "http://127.0.0.1:" + port,
+    solo
+      ? "Single user, no password. Keep this PC private."
+      : "Accounts enabled",
+  ),
 );
 for (const signal of ["SIGINT", "SIGTERM"])
   process.on(signal, () =>

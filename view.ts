@@ -214,9 +214,12 @@ export function page(ctx: R, preview?: any[][]) {
           sampleMode ? "Return to private" : "Explore sample workspace",
         )
       : "") +
-    '<form method="post" action="/logout">' +
-    button("Sign out") +
-    "</form></footer></aside>";
+    (u.solo
+      ? ""
+      : '<form method="post" action="/logout">' +
+        button("Sign out") +
+        "</form>") +
+    "</footer></aside>";
   const shell = (title: string, body: string) =>
     head +
     '<a class="skip" href="#main">Skip to work</a>' +
@@ -224,7 +227,13 @@ export function page(ctx: R, preview?: any[][]) {
     '<main id="main"><header><button id="menu">☰ Menu</button>' +
     (c ? link("/clients/" + c.id, c.name) : "Complira") +
     (w ? " / " + h(w.product) + " · " + h(w.service) : "") +
-    pill(sampleMode ? "Fictional sample" : "Private") +
+    pill(
+      sampleMode
+        ? "Fictional sample"
+        : u.solo
+          ? "Local · Single user"
+          : "Private",
+    ) +
     "</header><article><h1>" +
     h(title) +
     "</h1>" +
@@ -275,32 +284,37 @@ export function page(ctx: R, preview?: any[][]) {
             )
           : "Owner access in private workspace required",
       ) +
-        (owner && !sampleMode
+        (u.solo
           ? box(
-              "Access",
-              form(
-                "invite",
-                "Add account",
-                fields("username password") +
-                  choices("role", ["Analyst", "Reviewer", "Viewer"]) +
-                  choices(
-                    "client",
-                    clients.map((x: R) => [x.id, x.name]),
-                  ),
-              ) +
-                ctx.accounts
-                  .map((a: R) =>
-                    a.role === "Owner"
-                      ? ""
-                      : form(
-                          "revoke",
-                          "Revoke " + a.login,
-                          hidden("account", a.id),
-                        ),
-                  )
-                  .join(""),
+              "Local access",
+              "Anyone using this computer can open this workspace while the server is running. Stop it with Ctrl+C when finished.",
             )
-          : "") +
+          : owner && !sampleMode
+            ? box(
+                "Access",
+                form(
+                  "invite",
+                  "Add account",
+                  fields("username password") +
+                    choices("role", ["Analyst", "Reviewer", "Viewer"]) +
+                    choices(
+                      "client",
+                      clients.map((x: R) => [x.id, x.name]),
+                    ),
+                ) +
+                  ctx.accounts
+                    .map((a: R) =>
+                      a.role === "Owner"
+                        ? ""
+                        : form(
+                            "revoke",
+                            "Revoke " + a.login,
+                            hidden("account", a.id),
+                          ),
+                    )
+                    .join(""),
+              )
+            : "") +
         box(
           "Data and recovery",
           "Stop the server before npm run backup. See the founder guide. Evidence uploads and external AI are disabled. Use redacted references.",
@@ -609,7 +623,8 @@ export function page(ctx: R, preview?: any[][]) {
                 "Start engagement",
                 choices("service", services) +
                   fields(
-                    "product environment region buyer owner due review independent",
+                    "product environment region buyer owner due review" +
+                      (u.solo ? "" : " independent"),
                     { owner: d.name },
                   ),
               ),
@@ -1215,7 +1230,12 @@ function workPage(ctx: R, url: string, form: Function) {
               "Release file",
               choices("type", [...types, "Buyer_Template_Copy"]) +
                 check("partial", "Approve partial delivery") +
-                check("shared", "Share client report with client viewers") +
+                (ctx.u.solo
+                  ? ""
+                  : check(
+                      "shared",
+                      "Share client report with client viewers",
+                    )) +
                 check("confirm", "I reviewed and approve these fields"),
             ),
         ) +

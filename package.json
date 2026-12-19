@@ -4,6 +4,7 @@
   "type": "module",
   "scripts": {
     "dev": "tsx server.ts",
+    "start": "tsx server.ts",
     "setup": "tsx ops.ts setup",
     "backup": "tsx ops.ts backup",
     "restore": "tsx ops.ts restore",

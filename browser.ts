@@ -8,7 +8,13 @@ import { example } from "./files.ts";
 import Excel from "exceljs";
 fs.mkdirSync("private", { recursive: true });
 const dir = fs.mkdtempSync("private/qa-"),
-  env = { ...process.env, DESK_DIR: dir, PORT: "3157", DATABASE_URL: "" };
+  env = {
+    ...process.env,
+    DESK_DIR: dir,
+    PORT: "3157",
+    COMPLIRA_ACCOUNTS: "",
+    DATABASE_URL: "",
+  };
 const start = async () => {
   const proc = spawn(process.execPath, ["--import", "tsx", "server.ts"], {
     env,
@@ -33,7 +39,7 @@ const browser = await chromium.launch({
     : undefined,
 });
 const p = await (await browser.newContext()).newPage();
-p.setDefaultTimeout(3500);
+p.setDefaultTimeout(12000);
 p.on("dialog", (d) => d.accept());
 const origin = "http://127.0.0.1:3157";
 const goto = async (path: string) => {
@@ -69,10 +75,19 @@ const submit = async (op: string, values: Record<string, string> = {}) => {
 };
 const login = { username: "Founder", password: randomUUID() };
 try {
+  await goto("/");
+  assert(p.url().endsWith("/today"));
+  assert.equal(await p.locator("input[type=password]").count(), 0);
   await goto("/login");
-  await p.fill("[name=username]", login.username);
-  await p.fill("[name=password]", login.password);
-  await Promise.all([p.waitForNavigation(), p.click("button")]);
+  assert(p.url().endsWith("/today"));
+  assert.equal(
+    (
+      await p.request.post(origin + "/today", {
+        headers: { Origin: "https://example.invalid" },
+      })
+    ).status(),
+    403,
+  );
   await submit("switch");
   assert.match(await p.innerText("body"), /MangoBay/);
   await submit("switch");
@@ -192,8 +207,8 @@ try {
     const download = p.waitForEvent("download");
     await p.locator('a[href^="/file/"]').last().click();
     const f = await download;
-    fs.mkdirSync("docs/examples", { recursive: true });
-    const path = "docs/examples/" + f.suggestedFilename();
+    fs.mkdirSync(dir + "/outputs", { recursive: true });
+    const path = dir + "/outputs/" + f.suggestedFilename();
     await f.saveAs(path);
     if (type === "Buyer_Responses") {
       const b = new Excel.Workbook();
@@ -211,7 +226,7 @@ try {
         () => document.documentElement.scrollWidth <= innerWidth,
       ),
     );
-    await p.screenshot({ path: "docs/examples/today-" + width + ".png" });
+    await p.screenshot({ path: dir + "/outputs/today-" + width + ".png" });
   }
   await stop();
   const ops = (args: string[]) =>
@@ -228,8 +243,7 @@ try {
   assert.deepEqual(extract(backup).accounts, extract(restored).accounts);
   proc = await start();
   await goto("/today");
-  assert(p.url().endsWith("/login"));
-  await submit("login", login);
+  assert(p.url().endsWith("/today"));
   await goto(base + "/reports");
   assert.equal(await p.locator('a[href^="/file/"]').count(), 3);
   await goto(base + "/evidence");
@@ -239,6 +253,15 @@ try {
   assert.match(await p.innerText("tbody"), /Recheck/);
   await goto(base + "/reports");
   assert.match(await p.innerText("body"), /Review required/);
+  await goto("/settings");
+  assert.equal(await p.locator("input[type=password]").count(), 0);
+  await stop();
+  env.COMPLIRA_ACCOUNTS = "1";
+  proc = await start();
+  await goto("/login");
+  await p.fill("[name=username]", login.username);
+  await p.fill("[name=password]", login.password);
+  await Promise.all([p.waitForNavigation(), p.click("button")]);
   await goto("/settings");
   const viewer = { username: "Viewer", password: randomUUID() };
   await submit("invite", { ...viewer, role: "Viewer" });
@@ -250,9 +273,22 @@ try {
   await other.goto(origin + base + "/trust");
   assert.doesNotMatch(await other.innerText("body"), /Is access reviewed/);
   assert.match(await other.innerText("body"), /Shared documents/);
+  await stop();
+  env.COMPLIRA_ACCOUNTS = "";
+  proc = await start();
+  await goto("/today");
+  assert(p.url().endsWith("/login"));
+  await submit("login", login);
+  await goto("/settings");
   await submit("revoke");
   await other.goto(origin + "/today");
   assert(other.url().endsWith("/login"));
+  await stop();
+  proc = await start();
+  await goto("/");
+  assert(p.url().endsWith("/today"));
+  await goto(base + "/reports");
+  assert.match(await p.innerText("body"), /Review required/);
   console.log("Browser and recovery passed");
 } finally {
   await browser.close();

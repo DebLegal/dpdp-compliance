@@ -2,6 +2,16 @@
 
 Use only fictional material. This local evaluation build has no independent security review. Keep the application on one trusted computer. Never put its folder in a public or automatically synchronised location.
 
+## Open directly on Windows
+
+Install Node.js 24 LTS once. Double-click Start-Complira.cmd in the extracted project folder. Wait for the local address and open it in your browser. The embedded single-user app opens Today directly. To use VS Code, open the project folder and follow the terminal steps below.
+
+**Anyone with access to this computer can use all local owner functions while Complira runs.** Never expose or forward the port. Keep Windows locked and stop Complira before leaving your computer. To require sign-in set COMPLIRA_ACCOUNTS=1 in the project .env file before starting. External PostgreSQL and installations with additional user accounts always require sign-in. Keep this setting enabled if removing the last additional account on a shared device.
+
+## Update an existing installation
+
+Stop the server with Ctrl+C. In the same project folder run `npm.cmd run backup`. Save the printed backup outside the project. For a Git clone run `git pull --ff-only origin main`, then `npm.cmd ci` and `npm.cmd start`. For a ZIP installation copy the updated project files into the existing folder, keeping private and .env intact. No reset or password recovery is needed. A single existing owner can use the local workspace directly. Historical accounts and decisions remain stored.
+
 ## First start
 
 1. Install the Windows 64-bit Node.js 24 LTS installer including npm. Restart PowerShell afterwards.
@@ -16,14 +26,14 @@ npm.cmd run dev
 ```
 
 4. Wait for “Complira running on 3000”. Open http://127.0.0.1:3000 in your browser on this computer. If another program uses that port, set `$env:PORT="3100"` before starting and use 3100 in the address.
-5. Create the owner username and a unique password of 12 or more characters. Save it in a password manager. There is no email recovery. Do this immediately on a trusted machine because the first person with local access can create the owner.
+5. Today opens directly in single-user mode. The old login address redirects there too.
 6. Leave PowerShell open. Use Ctrl+C there to stop. For later starts, reopen PowerShell in the same folder and run only `npm.cmd run dev`. Restarting ends login sessions. Run one copy at a time. A long first start is normal.
 
 No Docker or paid service is needed. In Settings enter the preparer, firm, timezone, footer and sign-off. The timezone must be an IANA name such as Asia/Kolkata. New engagements use the current setting. Use Explore sample workspace to generate two fictional clients. Return to private switches back. The optional `npm.cmd run sample` creates the same examples while stopped.
 
 ## A first job
 
-1. Open Clients, enter a fictional company name and contact details, then Create client. Choose Enterprise trust response, set product to Desk for the example workbook, select a single environment and region, and enter a named buyer, lead and due date. An independent engagement requires a second account. Settings lets the owner grant access to one private client at a time. A reviewer can approve work prepared by someone else.
+1. Open Clients, enter a fictional company name and contact details, then Create client. Choose Enterprise trust response, set product to Desk for the example workbook, select a single environment and region, and enter a named buyer, lead and due date. Independent review and sharing require account mode. Settings lets the owner grant access to one private client at a time. A reviewer can approve work prepared by someone else.
 2. Open Trust. Download the sample workbook. Select it in the file chooser and leave confirmation unticked. Preview it. Check row count, identifiers, products and warnings. Return, select the identical file again, tick confirmation and import. For custom columns enter all seven source headers separated by | in the displayed order. Use a simple values-only file under 2 MB. A preview never saves answers.
 3. Open a question. If proof is missing, go to Requests. Add the owner, question, reason, acceptable proof, period, redaction instruction and requested date. Open the request and copy it. You decide whether to send it. Record Requested and later Received. Receipt alone proves nothing.
 4. In Evidence add a redacted operational reference with a precise locator, test date, owner, observation and refresh date. Policies alone cannot verify operation. The refresh date is inclusive. Use Previous to supersede a version. Dispute an incorrect record. Review affected answers and checks again.
@@ -50,7 +60,7 @@ npm.cmd run restore -- "C:\Backups\backup-123.json"
 npm.cmd run dev
 ```
 
-Check login, client count, evidence links and release hashes. Stop the server. Closing this PowerShell window returns later starts to the original directory. To continue with the restored copy, put DESK_DIR=private-recovery-01 in the local .env file. Preserve the original until recovery has been checked. Never reset a database to fix setup.
+Check workspace access, client count, evidence links and release hashes. Stop the server. Closing this PowerShell window returns later starts to the original directory. To continue with the restored copy, put DESK_DIR=private-recovery-01 in the local .env file. Preserve the original until recovery has been checked. Never reset a database to fix setup.
 
 ## Five-minute demonstration
 
@@ -62,7 +72,7 @@ Check login, client count, evidence links and release hashes. Stop the server. C
 
 ## Optional tests
 
-Run `npx.cmd playwright install chromium` once, then `npm.cmd run verify`. It uses throwaway databases under private, port 3157 and fictional examples. Test outputs in docs/examples can be regenerated. No test passwords are supplied.
+Run `npx.cmd playwright install chromium` once, then `npm.cmd run verify`. It uses throwaway databases under private, port 3157 and fictional examples. New test outputs are under private/qa-*/outputs. No test passwords are supplied.
 
 ## Additional options
 

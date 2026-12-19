@@ -28,3 +28,9 @@ Groups 1–4 and 9 have direct unit fixtures. Groups 5–8 and 10–11 have part
 ## Last passing run
 
 `npm run verify` passed strict compilation, 31 Vitest tests and the end-to-end Chromium journey after fixes for the browser context, exact workbook byte reuse and default workspace in legacy migration. `bash scripts/check-postgres.sh` passed against a disposable PostgreSQL 17 Docker container, with two schema runs, two sample runs yielding two clients, persisted readback and rejection of stale writes. Compose syntax validated. Full browser and recovery tests used PGlite. Host testing was Linux with Node 24.22.3 and npm 11.19.1. Re-run these commands after changes. No deployment or external transmission.
+
+## Single-user update
+
+The owner's updated request replaces mandatory account setup for embedded single-user installations. The old setup returned a generic error for invalid lengths. The exact Windows failure was not observed. Direct access now works for blank and owner-only databases. No records or credential hashes are deleted. This removes local user separation and audit identity assurance. Anyone using the computer can act as owner while running. Keep account mode for additional users, independent review and sharing. Never forward this port.
+
+Verified npm run verify with 31 unit tests and Chromium, including a password-free workflow, recovery, cross-origin rejection, account-mode setup, viewer restrictions, revocation and reopening an owner-only database. New QA outputs stay under private/qa-*/outputs. npm start returned HTTP 200 at /today via localhost. Start-Complira.cmd is provided for Windows but has not been tested on Windows. Remaining security and production limits above still apply.
