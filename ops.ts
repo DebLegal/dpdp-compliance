@@ -1,5 +1,5 @@
 import fs from "node:fs";
-import { close, dir, read, save, sql } from "./db.ts";
+import { storage, close, dir, read, save, sql } from "./db.ts";
 import { need, sample, digest } from "./domain.ts";
 const [, , cmd, path] = process.argv;
 try {
@@ -12,10 +12,14 @@ try {
   if (cmd === "backup") {
     const file = dir + "/backup-" + Date.now() + ".json",
       data = JSON.stringify({ s, accounts });
-    fs.writeFileSync(file, JSON.stringify({ data, hash: digest(data) }), {
-      flag: "wx",
-      mode: 0o600,
-    });
+    fs.writeFileSync(
+      file,
+      JSON.stringify(storage.seal({ data, hash: digest(data) }, "backup/v1")),
+      {
+        flag: "wx",
+        mode: 0o600,
+      },
+    );
     console.log(file);
   }
   if (cmd === "restore") {
@@ -23,7 +27,10 @@ try {
       path && s.revision === 0 && !accounts.length,
       "Specify a backup and a fresh empty destination",
     );
-    const { data, hash } = JSON.parse(fs.readFileSync(path, "utf8"));
+    const { data, hash } = storage.open(
+      JSON.parse(fs.readFileSync(path, "utf8")),
+      "backup/v1",
+    );
     need(digest(data) === hash);
     const b = JSON.parse(data);
     await sql("begin");

@@ -258,3 +258,39 @@ span {
     font-size: 24px;
   }
 }
+.journey {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 12px;
+  margin: 24px 0;
+}
+.journey a {
+  padding: 16px;
+  background: white;
+  border: 1px solid #dae3ea;
+  border-radius: 10px;
+  font-size: 14px;
+  color: #465b6b;
+  text-decoration: none;
+}
+.journey a:hover {
+  border-color: #e86f24;
+}
+.journey b {
+  display: block;
+  font-size: 16px;
+  color: #071826;
+  margin: 9px 0;
+}
+.journey small {
+  color: #994010;
+  padding: 0;
+  font-weight: bold;
+  letter-spacing: 2px;
+}
+aside small {
+  padding-top: 10px;
+}
+aside a {
+  padding-block: 5px;
+}

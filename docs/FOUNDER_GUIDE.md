@@ -83,3 +83,28 @@ Open an activity in Map to link additional system and provider paths. Each appea
 In Settings, the owner can dry-run docs/examples/browser-backup.json. Submit the same file again with confirmation. Imported review positions are historical text only. Unknown fields and unsupported types fail the whole import. Never select a database backup in this form.
 
 Archive can be reversed. To permanently remove an archived client, revoke its accounts, enter its exact name and confirm. Deletion removes live records including frozen documents and strips audit reasons. It retains event identifiers, timestamps and actors. Old backups and downloaded copies remain. Follow your retention decisions separately.
+
+## Running an engagement from start to handover
+
+Open Clients, choose the company and select its engagement. The Overview shows the stages for that service. For a buyer-only job start at Buyer responses. Confirming scope adds the readiness stages. The Today counts link to your queues.
+
+1. Record scope facts, including unknowns and claimed licences. In Controls choose only relevant additional tests. Explain why the module belongs in this engagement. Infrastructure, payments, healthcare, education and workforce prompts are operational examples. They do not establish that any particular rule applies. A reviewer adds a module once. It stays with the engagement.
+2. In Map add systems and processing activities. In Vendors add service providers. Open an activity to revise its facts with a reason. Changes to a verified activity require another test. Use Questions to see missing facts, unresolved applicability and outstanding requests together. Add owner-specific questions and document resolutions. Correct the underlying record to clear a generated question.
+3. In Assessment record evidence and a decision per subject. Gap, Waiting and Recheck items flow to Results. Open a finding. Rate likelihood and impact from 1 to 3 based on your judgement. Their product ranges from 1 to 9. The score only helps order work. It does not quantify legal exposure. Record your rationale separately and flag management or buyer attention if needed.
+4. Create the linked action, then use Actions for the retest. Closing the action does not verify the underlying check. Return to Assessment and review the test again. In Results review every open rating, record meeting notes and confirm sign-off. Independent review requires separate accounts.
+5. In Reports preview Gap_Register. Inspect every field before release, especially the next step and owner names. The workbook omits internal rating reasons and evidence locations. Changes to ratings or the underlying register require another review. Existing downloads remain in the recipient's hands.
+
+## Optional protection for stored workspace data
+
+By default the local app still uses ordinary database storage. For a new protected workspace, set COMPLIRA_KEY to 64 hexadecimal characters from a secure random generator before setup. Use a password manager or protected environment variable. Keep an independent recovery copy. Losing the key means losing access to the encrypted data. Never put a key in GitHub, screenshots or chat.
+
+For an existing local installation, stop the app, back up without a key, and verify the backup. In a new PowerShell window use a new DESK_DIR and leave DATABASE_URL unset. To enter a key saved in your password manager without putting its value in shell history, use the following commands. Substitute the real backup path.
+
+```powershell
+$env:DESK_DIR = "private-protected"
+$env:COMPLIRA_KEY = [System.Net.NetworkCredential]::new("", (Read-Host "Workspace key" -AsSecureString)).Password
+npm.cmd run restore -- "C:\Backups\backup-123.json"
+npm.cmd start
+```
+
+Use that directory and key every time you start, back up or restore the protected installation. Double-clicking the launcher without these settings can open the older installation. Check record counts, released files and a new encrypted backup before retiring anything. Old databases, old backups, downloaded files and account table metadata remain outside this protection. Use disk encryption and secure local access. Encryption does not restrict who can use a running single-user app.

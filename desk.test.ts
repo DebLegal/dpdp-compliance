@@ -325,3 +325,75 @@ test("migration dry run, positional review and idempotent commit", async () => {
   expect(w.checks[0].imported).toBe("Old result");
   expect(w.questions[0].state).toBe("Draft");
 });
+import { gaps, fingerprint, issues } from "./review.ts";
+test("scoped system controls and duplicate module protection", async () => {
+  const ctx = fixture();
+  const b = {
+    op: "module",
+    module: "Infrastructure",
+    reason: "Hosted service",
+  };
+  await change(ctx, b);
+  expect(issues(ctx.w).length).toBe(4);
+  await change(ctx, { op: "system", title: "Cloud" });
+  expect(issues(ctx.w)).toHaveLength(1);
+  expect(coverage(ctx.w).display).toContain("/14");
+  await expect(change(ctx, b)).rejects.toThrow();
+});
+test("ratings require review and become stale on edits", async () => {
+  const ctx = fixture(),
+    t = ctx.w.checks[0],
+    row = { ...ctx, key: t.id };
+  t.decision = "Gap";
+  const sign = { op: "sign", reason: "Reviewed", confirm: "on" };
+  await expect(change(ctx, sign)).rejects.toThrow();
+  const rating = {
+    op: "rate",
+    likelihood: "2",
+    impact: "3",
+    escalation: "None",
+    reason: "Missing logs",
+  };
+  await change(row, rating);
+  expect(gaps(ctx.w)[0].score).toBe(6);
+  await change(ctx, sign);
+  const hash = fingerprint(ctx.w);
+  const release = { op: "release", type: "Gap_Register", confirm: "on" };
+  await change(ctx, release);
+  await change(row, { ...rating, impact: "1" });
+  expect(hash).not.toBe(fingerprint(ctx.w));
+  expect(ctx.w.releases[0].flag).toBe(true);
+  await expect(change(ctx, release)).rejects.toThrow();
+});
+import { vault } from "./vault.ts";
+import { randomBytes } from "node:crypto";
+test("workspace and backup protection requires the correct key and purpose", () => {
+  const v = vault(randomBytes(32).toString("hex"));
+  const obj = { name: "Private fixture" };
+  const record = v.seal(obj, "backup/v1");
+  expect(JSON.stringify(record)).not.toContain(obj.name);
+  expect(v.open(record, "backup/v1")).toEqual(obj);
+  expect(() => v.open(record, "workspace/v1")).toThrow();
+  expect(() => vault().open(record, "backup/v1")).toThrow();
+  expect(() =>
+    vault(randomBytes(32).toString("hex")).open(record, "backup/v1"),
+  ).toThrow();
+  expect(v.open(obj, "backup/v1")).toEqual(obj);
+});
+test("activity revision retires the old map and reopens the linked test", async () => {
+  const ctx = fixture();
+  ctx.w.checks[0].decision = "Verified";
+  ctx.w.releases.push({ type: "Data_Map", ids: [] });
+  await change(
+    { ...ctx, key: "flow" },
+    {
+      op: "reviseFlow",
+      title: "Updated",
+      reason: "Retention clarified",
+      retention: "30 days",
+    },
+  );
+  expect(ctx.w.flows[0].versions[0].before.title).toBe("Register");
+  expect(ctx.w.checks[0].decision).toBe("Recheck");
+  expect(ctx.w.releases[0].flag).toBe(true);
+});

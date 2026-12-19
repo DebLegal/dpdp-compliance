@@ -1,3 +1,4 @@
+import { stages, modules, issues, gaps, fingerprint } from "./review.ts";
 import { localTools } from "./assistant.ts";
 import { day, coverage, totals, freshness, valid, type R } from "./domain.ts";
 import { types, headers } from "./files.ts";
@@ -198,7 +199,12 @@ export function page(ctx: R, preview?: any[][]) {
       : "<small>Work</small>" +
         nav("today clients" + (w ? " overview scope map vendors" : "")) +
         "<small>Review</small>" +
-        nav("library" + (w ? " assessment evidence requests actions" : "")) +
+        nav(
+          "library" +
+            (w
+              ? " controls assessment evidence requests questions actions results"
+              : ""),
+        ) +
         "<small>Delivery</small>" +
         (w
           ? nav("trust reports history")
@@ -469,6 +475,8 @@ export function page(ctx: R, preview?: any[][]) {
               url: base(a, b) + "/" + k + "/" + r.id,
             });
           };
+          for (const x of b.queries || [])
+            if (!x.closed) push(x, "questions", x.title, "Waiting", x.due);
           push(b, "overview", b.service, "In progress", b.due);
           if (
             b.review &&
@@ -546,6 +554,28 @@ export function page(ctx: R, preview?: any[][]) {
         " work items across " +
         clients.length +
         " clients</p>" +
+        (jobs.length
+          ? '<div class="journey">' +
+            [
+              "Overdue",
+              "Due today",
+              "Waiting on client",
+              "Ready for review",
+              "Expiring soon",
+            ]
+              .map(
+                (g, i) =>
+                  '<a href="#queue-' +
+                  i +
+                  '"><small>' +
+                  h(g) +
+                  "</small><b>" +
+                  jobs.filter((x) => x.group === i).length +
+                  "</b></a>",
+              )
+              .join("") +
+            "</div>"
+          : "") +
         (!jobs.length
           ? box(
               "Your work queue is clear",
@@ -558,23 +588,27 @@ export function page(ctx: R, preview?: any[][]) {
               "Ready for review",
               "Expiring soon",
             ]
-              .map((g, i) =>
-                box(
-                  g,
-                  table(
-                    "Client|Deliverable|Owner|Due|Status|",
-                    jobs
-                      .filter((x) => x.group === i)
-                      .map((x) => [
-                        h(x.client),
-                        h(x.title),
-                        h(x.owner),
-                        date(x.due),
-                        pill(x.status),
-                        link(x.url, "Continue →"),
-                      ]),
+              .map(
+                (g, i) =>
+                  '<div id="queue-' +
+                  i +
+                  '"></div>' +
+                  box(
+                    g,
+                    table(
+                      "Client|Deliverable|Owner|Due|Status|",
+                      jobs
+                        .filter((x) => x.group === i)
+                        .map((x) => [
+                          h(x.client),
+                          h(x.title),
+                          h(x.owner),
+                          date(x.due),
+                          pill(x.status),
+                          link(x.url, "Continue →"),
+                        ]),
+                    ),
                   ),
-                ),
               )
               .join("")),
     );
@@ -721,6 +755,188 @@ function workPage(ctx: R, url: string, form: Function) {
     );
   const current = (rows: R[]) => rows.find((x) => x.id === key);
   switch (tab) {
+    case "questions": {
+      const item = current(w.queries || []);
+      return (
+        box(
+          "Unresolved decisions",
+          table(
+            "Question|Reason|Owner|Due",
+            issues(w).map((x) => [
+              link(url + "/" + x.route, x.title),
+              h(x.reason),
+              h(x.owner || w.owner),
+              date(x.due),
+            ]),
+          ),
+        ) +
+        (item
+          ? box(
+              item.title,
+              details(item, "reason owner due status note reviewer") +
+                (item.closed
+                  ? ""
+                  : form("resolve", "Record resolution", fields("note"))),
+            )
+          : "") +
+        box(
+          "Ask the client",
+          form("query", "Add question", fields("title owner due reason")),
+        ) +
+        box(
+          "Decision history",
+          list(
+            (w.queries || []).filter((x: R) => x.closed),
+            "title reviewer note at",
+            root,
+          ),
+        )
+      );
+    }
+    case "controls": {
+      const installed = w.library.filter((x: R) => x.module);
+      const available = Object.keys(modules).filter(
+        (m) => !installed.some((x: R) => x.module === m),
+      );
+      return (
+        box(
+          "Additional testing",
+          "<p>Choose operational tests based on the actual work. Sector and licence claims require separate legal review.</p>" +
+            details(w.scope, "sector licences") +
+            table(
+              "Module|Tests",
+              Object.entries(modules).map(([m, tests]) => [
+                h(m),
+                tests.map((t) => h(t[0])).join(" · "),
+              ]),
+            ) +
+            (available.length
+              ? form(
+                  "module",
+                  "Include tests",
+                  choices("module", available) + fields("reason"),
+                )
+              : ""),
+        ) +
+        box(
+          "Scope decisions",
+          list(installed, "module title level reviewer reason"),
+        ) +
+        box(
+          "Tests by subject",
+          table(
+            "Subject|Test|Result",
+            w.checks
+              .filter((t: R) => t.active)
+              .map((t: R) => [
+                h(w.library[t.index].level),
+                link(url + "/assessment/" + t.id, t.title),
+                pill(
+                  t.app === "Yes"
+                    ? t.decision
+                    : t.app === "No"
+                      ? "Excluded"
+                      : "Pending scope",
+                ),
+              ]),
+          ),
+        )
+      );
+    }
+    case "results": {
+      const all = gaps(w),
+        t = current(all),
+        signed = w.signoffs?.at(-1)?.hash === fingerprint(w);
+      return (
+        box(
+          "Gap register",
+          pill(signed ? "Reviewed" : "Review pending") +
+            "<p>" +
+            all.filter((x) => x.score).length +
+            " / " +
+            all.length +
+            " rated · " +
+            link(
+              url + "/questions",
+              issues(w).length + " unresolved questions",
+            ) +
+            "</p>" +
+            table(
+              "Finding|Decision|Owner|Due|Score|Escalation|Action",
+              all.map((x) => [
+                link(root + x.id, x.title),
+                pill(x.decision),
+                h(x.owner),
+                date(x.due),
+                x.score ? x.score + " / 9" : "Unrated",
+                h(x.rating?.escalation),
+                x.actionId
+                  ? link(url + "/actions/" + x.actionId, x.actionStatus)
+                  : link(root + x.id, "Assign"),
+              ]),
+            ),
+        ) +
+        (t
+          ? box(
+              t.title,
+              link(
+                url + "/assessment/" + t.id,
+                "Inspect evidence and decision",
+              ) +
+                details(t, "note next priority owner due") +
+                "<p>Rate likelihood from 1 (unlikely) to 3 (likely) and impact from 1 (limited) to 3 (severe). Their product ranks business concerns. A rating never changes the test result.</p>" +
+                form(
+                  "rate",
+                  "Save rating",
+                  choices(
+                    "likelihood",
+                    ["", "1", "2", "3"],
+                    t.rating?.likelihood,
+                  ) +
+                    choices("impact", ["", "1", "2", "3"], t.rating?.impact) +
+                    choices(
+                      "escalation",
+                      ["None", "Management review", "Buyer blocker"],
+                      t.rating?.escalation,
+                    ) +
+                    fields("reason", t.rating),
+                ) +
+                list(t.ratings || [], "at actor score escalation reason") +
+                (t.actionId
+                  ? link(url + "/actions/" + t.actionId, "Open remediation")
+                  : form(
+                      "plan",
+                      "Create linked action",
+                      fields(
+                        "owner due observation consequence reason action test",
+                        { ...t, observation: t.note, action: t.next },
+                      ) + priority,
+                    )),
+            )
+          : "") +
+        (all.length
+          ? box(
+              "Review meeting",
+              signed
+                ? link(url + "/reports", "Prepare Gap_Register")
+                : form(
+                    "sign",
+                    "Sign register",
+                    fields("reason") +
+                      check(
+                        "confirm",
+                        "I reviewed all ratings and escalations. A personal review is labelled as such.",
+                      ),
+                  ),
+            )
+          : "") +
+        box(
+          "Sign-off history",
+          list(w.signoffs || [], "at reviewer self reason"),
+        )
+      );
+    }
+
     case "scope":
       return (
         box(
@@ -751,8 +967,15 @@ function workPage(ctx: R, url: string, form: Function) {
           ),
         ) +
         box(
+          "Next step",
+          link(url + "/controls", "Tailor controls by sector and system") +
+            " · " +
+            link(url + "/map", "Map activities"),
+        ) +
+        box(
           "Catalogue changes",
-          JSON.stringify(w.library) === JSON.stringify(d.library)
+          JSON.stringify(w.library.filter((x: R) => !x.module)) ===
+            JSON.stringify(d.library)
             ? "Current"
             : grid(
                 d.library.map((x: R, i: number) => [
@@ -795,6 +1018,30 @@ function workPage(ctx: R, url: string, form: Function) {
               current(w.flows)!,
               "title purpose team owner source channel people data ground notice recipients destination retention trigger deletion backup",
             ) +
+            box(
+              "Revise this activity",
+              form(
+                "reviseFlow",
+                "Save revision",
+                fields(
+                  "title purpose team owner source channel people data ground notice recipients destination retention trigger deletion backup children overseas ai reason",
+                  current(w.flows),
+                ) +
+                  choices(
+                    "system",
+                    [
+                      ["", "Unknown"],
+                      ...w.systems.map((x: R) => [x.id, x.title]),
+                    ],
+                    current(w.flows)?.system,
+                  ) +
+                  choices(
+                    "provider",
+                    [["", "None"], ...w.vendors.map((x: R) => [x.id, x.title])],
+                    current(w.flows)?.provider,
+                  ),
+              ),
+            ) +
             form(
               "route",
               "Link another path",
@@ -807,8 +1054,9 @@ function workPage(ctx: R, url: string, form: Function) {
           ? details(current(w.systems)!, "title owner location")
           : "") +
         box(
-          "System",
-          form("system", "Add system", fields("title owner location")),
+          "Systems",
+          list(w.systems, "title owner location", root) +
+            form("system", "Add system", fields("title owner location")),
         ) +
         box(
           "Processing activity",
@@ -883,6 +1131,12 @@ function workPage(ctx: R, url: string, form: Function) {
                 "steps criteria proof frequency owner",
               ) +
                 details(t, "decision note reviewer owner due") +
+                (gaps(w).some((x) => x.id === t.id)
+                  ? link(
+                      url + "/results/" + t.id,
+                      "Rate and assign this finding",
+                    )
+                  : "") +
                 (t.imported
                   ? box("Imported history · unverified", h(t.imported))
                   : "") +
@@ -1271,6 +1525,42 @@ function workPage(ctx: R, url: string, form: Function) {
       );
     default:
       return (
+        '<div class="journey">' +
+        stages(w)
+          .map(
+            ([route, title, state], i) =>
+              '<a href="' +
+              url +
+              "/" +
+              route +
+              '"><small>0' +
+              (i + 1) +
+              "</small><b>" +
+              h(title) +
+              "</b>" +
+              h(state) +
+              "</a>",
+          )
+          .join("") +
+        "</div>" +
+        box(
+          "Review priorities",
+          link(url + "/questions", issues(w).length + " open questions") +
+            " · " +
+            link(url + "/results", gaps(w).length + " findings") +
+            " · " +
+            link(url + "/controls", "Choose additional tests") +
+            table(
+              "First to address|Owner|Deadline",
+              gaps(w)
+                .slice(0, 5)
+                .map((t) => [
+                  link(url + "/results/" + t.id, t.title),
+                  h(t.owner),
+                  date(t.due),
+                ]),
+            ),
+        ) +
         box(
           "Next milestone",
           details(

@@ -1,3 +1,4 @@
+import { fingerprint } from "./review.ts";
 export const prompts = [
   [
     "Collection purpose",
@@ -208,7 +209,12 @@ export function refresh(c: R, w: R, date = day(w.zone)) {
   for (const a of w.actions)
     if (a.status === "Accepted" && a.revisit < date) a.status = "Reopened";
   for (const r of w.releases)
-    if (r.ids.some((k: string) => changed.includes(k))) r.flag = true;
+    if (
+      (r.type === "Gap_Register" &&
+        w.signoffs?.at(-1)?.hash !== fingerprint(w)) ||
+      r.ids.some((k: string) => changed.includes(k))
+    )
+      r.flag = true;
   return changed;
 }
 export function coverage(w: R) {

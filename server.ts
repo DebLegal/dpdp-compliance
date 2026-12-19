@@ -16,6 +16,7 @@ import { example } from "./files.ts";
 const app = express(),
   port = Number(process.env.PORT || 3000);
 // Only embedded, single-operator databases can run without accounts.
+await read();
 const accounts = await sql("select id,role from accounts");
 const solo =
   !process.env.DATABASE_URL &&
@@ -293,9 +294,16 @@ app.use(async (req, res) => {
     if (result.preview) return res.send(page(ctx, result.preview));
     if (
       w &&
-      !["release", "prepare", "recall", "approve", "review", "retest"].includes(
-        b.op,
-      )
+      ![
+        "release",
+        "prepare",
+        "recall",
+        "approve",
+        "review",
+        "retest",
+        "sign",
+        "resolve",
+      ].includes(b.op)
     )
       w.by = u.id;
     d.audit.push({

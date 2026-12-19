@@ -1,3 +1,4 @@
+import { register, gaps } from "./review.ts";
 import Excel from "exceljs";
 import { parse } from "csv-parse/sync";
 import PDF from "pdfkit";
@@ -172,6 +173,7 @@ export const types = [
   "Evidence_Register",
   "Exceptions",
   "Review_History",
+  "Gap_Register",
 ];
 export function output(c: R, w: R, d: R, type: string) {
   const n = types.indexOf(type);
@@ -248,12 +250,15 @@ export function output(c: R, w: R, d: R, type: string) {
         d.audit.filter((x: R) => x.work === w.id),
         "at|actor|op|object|revision|reason",
       ),
+    () => register(w),
   ][n]();
   return {
     rows,
     omitted: n === 0 ? no.length : 0,
-    audience: n === 0 ? w.buyer : n >= 5 ? "Internal" : "Client",
-    ids: (n === 0 ? yes : n === 1 ? w.checks : []).map((x: R) => x.id),
+    audience: n === 0 ? w.buyer : n >= 5 && n !== 8 ? "Internal" : "Client",
+    ids: (n === 0 ? yes : n === 1 ? w.checks : n === 8 ? gaps(w) : []).map(
+      (x: R) => x.id,
+    ),
     ext: [1, 4].includes(n) ? "pdf" : n === 7 ? "csv" : "xlsx",
   };
 }

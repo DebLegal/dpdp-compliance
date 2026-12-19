@@ -1,9 +1,10 @@
+import { vault } from "./vault.ts";
 import { chromium } from "playwright";
 import { spawn, execFileSync } from "node:child_process";
 import fs from "node:fs";
 import { once } from "node:events";
 import assert from "node:assert/strict";
-import { randomUUID } from "node:crypto";
+import { randomBytes, randomUUID } from "node:crypto";
 import { example } from "./files.ts";
 import Excel from "exceljs";
 fs.mkdirSync("private", { recursive: true });
@@ -14,6 +15,7 @@ const dir = fs.mkdtempSync("private/qa-"),
     PORT: "3157",
     COMPLIRA_ACCOUNTS: "",
     DATABASE_URL: "",
+    COMPLIRA_KEY: randomBytes(32).toString("hex"),
   };
 const start = async () => {
   const proc = spawn(process.execPath, ["--import", "tsx", "server.ts"], {
@@ -194,11 +196,63 @@ try {
     note: "Assignment confirmed",
     proof: "Ticket observed",
   });
+  await goto(base + "/map");
+  await p.getByText("Intake", { exact: true }).click();
+  await submit("reviseFlow", {
+    reason: "Confirm lifecycle",
+    purpose: "Onboarding",
+    retention: "30 days",
+    deletion: "Scheduled",
+  });
+  await goto(base + "/assessment");
+  await p.getByText("Collection purpose · Intake").click();
+  await p.locator("[name=support]").selectOption({ index: 1 });
+  await submit("review", {
+    decision: "Verified",
+    note: "Updated sample inspected",
+  });
+  await goto(base + "/questions");
+  await submit("query", {
+    title: "Confirm hosting region",
+    reason: "Verify mapping",
+    owner: "Lead",
+    due: "2099-01-01",
+  });
+  await p.getByText("Confirm hosting region").click();
+  await submit("resolve", { note: "Reviewed configuration" });
+  await goto(base + "/controls");
+  await submit("module", {
+    module: "Infrastructure",
+    reason: "Hosted service",
+  });
+  await p.getByText("Tenant separation · Desk").click();
+  await submit("review", {
+    decision: "Gap",
+    note: "Missing test",
+    owner: "Lead",
+    due: "2099-01-01",
+    next: "Test isolation",
+    reason: "Buyer request",
+  });
+  await p.getByText("Rate and assign this finding").click();
+  await submit("rate", {
+    impact: "3",
+    likelihood: "2",
+    reason: "Review required",
+  });
+  await submit("plan", {
+    consequence: "Access uncertainty",
+    test: "Check two tenants",
+  });
+  await goto(base + "/results");
+  await submit("sign", { reason: "Ratings reviewed", confirm: "on" });
+  assert.match(await p.innerText("body"), /6 \/ 9/);
   await goto(base + "/reports");
   for (const type of [
     "Buyer_Responses",
     "Readiness_Review",
     "Monthly_Changes",
+    "Gap_Register",
   ]) {
     if (type === "Monthly_Changes") await submit("cycle", { next: "Review" });
     await submit("prepare", { type });
@@ -210,6 +264,12 @@ try {
     fs.mkdirSync(dir + "/outputs", { recursive: true });
     const path = dir + "/outputs/" + f.suggestedFilename();
     await f.saveAs(path);
+    if (type === "Gap_Register") {
+      const book = new Excel.Workbook();
+      await book.xlsx.readFile(path);
+      assert.equal(book.worksheets[0].getCell("H2").text, "6");
+      assert(!JSON.stringify(book.model).includes("PRIVATE-RESTRICTED"));
+    }
     if (type === "Buyer_Responses") {
       const b = new Excel.Workbook();
       await b.xlsx.readFile(path);
@@ -217,6 +277,13 @@ try {
       assert.equal(b.worksheets[0].getCell("C2").text, "001");
       assert(!JSON.stringify(b.model).includes("PRIVATE-RESTRICTED"));
     }
+  }
+  for (const section of ["overview", "results", "controls"]) {
+    await goto(base + "/" + section);
+    await p.screenshot({
+      path: dir + "/outputs/" + section + ".png",
+      fullPage: true,
+    });
   }
   await goto("/today");
   for (const width of [1440, 1280, 768, 390]) {
@@ -236,16 +303,22 @@ try {
   const backup = ops(["backup"]).split("\n")[0].trim();
   env.DESK_DIR = dir + "-restored";
   console.log(ops(["restore", backup]));
+  assert(!fs.readFileSync(backup, "utf8").includes("QA Fictional"));
   const restored = ops(["backup"]).split("\n")[0].trim();
   const extract = (path: string) =>
-    JSON.parse(JSON.parse(fs.readFileSync(path, "utf8")).data);
+    JSON.parse(
+      vault(env.COMPLIRA_KEY).open(
+        JSON.parse(fs.readFileSync(path, "utf8")),
+        "backup/v1",
+      ).data,
+    );
   assert.deepEqual(extract(backup).s.body, extract(restored).s.body);
   assert.deepEqual(extract(backup).accounts, extract(restored).accounts);
   proc = await start();
   await goto("/today");
   assert(p.url().endsWith("/today"));
   await goto(base + "/reports");
-  assert.equal(await p.locator('a[href^="/file/"]').count(), 3);
+  assert.equal(await p.locator('a[href^="/file/"]').count(), 4);
   await goto(base + "/evidence");
   await p.getByText("Review v1").click();
   await submit("dispute", { reason: "Changed" });

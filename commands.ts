@@ -1,3 +1,4 @@
+import { modules, gaps, fingerprint, register } from "./review.ts";
 import {
   id,
   need,
@@ -252,6 +253,108 @@ export async function change(
     for (const r of w.releases) if (r.ids.includes(x.id)) r.flag = true;
   };
   switch (b.op) {
+    case "module": {
+      need(
+        Object.hasOwn(modules, b.module) &&
+          b.reason &&
+          !w.library.some((d: R) => d.module === b.module),
+        "Choose a new module and explain the scope decision.",
+      );
+      w.library = [
+        ...w.library,
+        ...modules[b.module].map(([title, level, steps, proof]) => ({
+          title,
+          level,
+          steps,
+          proof,
+          criteria: "Confirm the full test with current operational evidence",
+          owner: w.owner,
+          frequency: "At each engagement review",
+          module: b.module,
+          reason: b.reason,
+          ...decide(w.by),
+        })),
+      ];
+      expand(w);
+      break;
+    }
+    case "query": {
+      (w.queries ??= []).push({
+        ...pick("title owner due reason", "title owner due reason"),
+        id: id(),
+        by: u.id,
+        status: "Open",
+      });
+      break;
+    }
+    case "resolve": {
+      const item = find(w.queries || []);
+      need(!item.closed && b.note, "Document the resolution.");
+      Object.assign(item, {
+        closed: true,
+        status: "Resolved",
+        note: b.note,
+        ...decide(item.by),
+      });
+      break;
+    }
+    case "rate": {
+      const t = find(w.checks);
+      need(
+        gaps(w).some((x) => x.id === t.id) &&
+          ["1", "2", "3"].includes(b.likelihood) &&
+          ["1", "2", "3"].includes(b.impact) &&
+          b.reason &&
+          ["None", "Management review", "Buyer blocker"].includes(b.escalation),
+        "Record both ratings and the business reason.",
+      );
+      t.rating = {
+        ...pick("likelihood impact escalation reason"),
+        score: +b.likelihood * +b.impact,
+        by: u.id,
+        actor,
+        at: now(),
+      };
+      (t.ratings ??= []).push(t.rating);
+      break;
+    }
+    case "plan": {
+      const t = find(w.checks);
+      need(
+        gaps(w).some((x) => x.id === t.id) &&
+          !w.actions.some((x: R) => x.check === t.id),
+        "Only one linked action per finding.",
+      );
+      const a = {
+        id: id(),
+        title: t.title,
+        check: t.id,
+        by: u.id,
+        status: "Open",
+        groups: t.groups,
+        ...pick(
+          "owner due observation consequence priority reason action test",
+          "owner due observation consequence priority reason action test",
+        ),
+      };
+      w.actions.push(a);
+      return { path: base + "actions/" + a.id };
+    }
+    case "sign": {
+      const all = gaps(w);
+      need(
+        all.length && all.every((t) => t.score) && b.reason && b.confirm,
+        "Rate all open findings and confirm the decision.",
+      );
+      const own = all.some((t) => t.rating.by === u.id);
+      (w.signoffs ??= []).push({
+        hash: fingerprint(w),
+        rows: register(w),
+        reason: b.reason,
+        ...decide(own ? u.id : undefined),
+      });
+      break;
+    }
     case "reuse": {
       const q = find(w.questions),
         source = find(
@@ -430,7 +533,7 @@ export async function change(
       break;
     case "pin":
       need(owner && b.reason);
-      w.library = d.library;
+      w.library = [...d.library, ...w.library.filter((x: R) => x.module)];
       for (const t of w.checks) {
         dirty(t);
         t.decision = "Unreviewed";
@@ -476,6 +579,7 @@ export async function change(
         }
       break;
     }
+    case "reviseFlow":
     case "flow": {
       const f = pick(
         "title purpose team owner source channel people data ground notice recipients system provider destination retention trigger deletion backup children overseas ai",
@@ -483,7 +587,21 @@ export async function change(
       );
       if (f.system) find(w.systems, f.system);
       if (f.provider) find(w.vendors, f.provider);
-      w.flows.push({ ...f, id: id(), groups: groups() });
+      if (b.op === "reviseFlow") {
+        const old = find(w.flows);
+        need(b.reason, "Explain the change to this activity.");
+        const { versions, ...before } = old;
+        old.versions = [
+          ...(versions || []),
+          { before, at: now(), actor, reason: b.reason },
+        ];
+        Object.assign(old, f);
+        for (const t of w.checks)
+          if (t.subject === old.id && t.decision === "Verified") {
+            dirty(t);
+            t.decision = "Recheck";
+          }
+      } else w.flows.push({ ...f, id: id(), groups: groups() });
       expand(w);
       break;
     }
@@ -497,6 +615,7 @@ export async function change(
         t.active &&
           ["Gap", "Waiting", "Excluded", "Verified"].includes(p.decision),
       );
+      delete t.rating;
       t.groups = groups();
       if (p.decision === "Verified")
         need(
@@ -598,6 +717,11 @@ export async function change(
     }
     case "prepare":
     case "release": {
+      if (b.type === "Gap_Register" && b.op === "release")
+        need(
+          w.signoffs?.at(-1)?.hash === fingerprint(w),
+          "Review and sign the current register in Results first.",
+        );
       const out: R =
         b.type === "Buyer_Template_Copy"
           ? await templateCopy(w)
@@ -682,6 +806,22 @@ export async function change(
     default:
       throw Error("Unknown operation");
   }
-  for (const x of c.work) refresh(c, x);
+  const affected: Record<string, string[]> = {
+    reviseFlow: ["Data_Map", "Readiness_Review"],
+    flow: ["Data_Map", "Readiness_Review"],
+    route: ["Data_Map", "Readiness_Review"],
+    module: ["Readiness_Review"],
+    scope: ["Readiness_Review"],
+    plan: ["Readiness_Review", "Action_Plan"],
+    action: ["Readiness_Review", "Action_Plan"],
+    retest: ["Readiness_Review", "Action_Plan"],
+  };
+  for (const r of w.releases)
+    if (affected[b.op]?.includes?.(r.type)) r.flag = true;
+  for (const x of c.work) {
+    refresh(c, x);
+    if (x.signoffs?.length && x.signoffs.at(-1).hash !== fingerprint(x))
+      for (const r of x.releases) if (r.type === "Gap_Register") r.flag = true;
+  }
   return {};
 }
