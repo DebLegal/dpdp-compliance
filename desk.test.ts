@@ -397,3 +397,20 @@ test("activity revision retires the old map and reopens the linked test", async 
   expect(ctx.w.checks[0].decision).toBe("Recheck");
   expect(ctx.w.releases[0].flag).toBe(true);
 });
+import { sample } from "./domain.ts";
+test("fictional data stays isolated and shared evidence drives two answers", () => {
+  const d = initial(),
+    privateClient = client("MangoBay Cloud");
+  d.clients.push(privateClient);
+  sample(d);
+  sample(d);
+  expect(d.clients.length).toBe(3);
+  expect(privateClient.work).toEqual([]);
+  const c = d.clients[1],
+    w = c.work[0];
+  expect(coverage(w).display).toBe("6/11 · 55%");
+  c.proof[3].invalid = "Disputed";
+  refresh(c, w);
+  expect(w.questions.filter((x: R) => x.state === "Recheck")).toHaveLength(2);
+  expect(coverage(w).display).toBe("5/11 · 45%");
+});

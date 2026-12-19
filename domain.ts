@@ -258,29 +258,7 @@ export function topic(q: string) {
     ].find((k) => new RegExp("\\b" + k.slice(0, 6), "i").test(q)) || "Other"
   );
 }
-export function sample(s: R) {
-  if (s.clients.some((c: R) => c.sample)) return;
-  for (const name of ["MangoBay Cloud", "Pinebridge Demo"]) {
-    const c = client(name, true);
-    s.clients.push(c);
-    const w = work(s, {
-      product: "Desk",
-      environment: "Production",
-      region: "India",
-      buyer: "Fictional buyer",
-      service: "Enterprise trust response",
-      owner: "Engineering",
-      due: day(s.zone, new Date(Date.now() + 86400000)),
-    });
-    c.work.push(w);
-    if (name.startsWith("Mango"))
-      for (const question of [
-        "Is access reviewed?",
-        "Are backups included in deletion?",
-      ])
-        add(w, { question, state: "New" });
-  }
-}
+export { seedDemo as sample } from "./fictional.ts";
 export function totals(c: R) {
   const sum = (kind: string) =>
     c.money
